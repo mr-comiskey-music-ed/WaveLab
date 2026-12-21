@@ -2,7 +2,8 @@ import { useState } from 'react';
 import { Capstone, Results, StationId, STATIONS } from '../lib/stations';
 import { capstoneComplete } from '../lib/capstone';
 import { encodeSubmission } from '../lib/codec';
-import { collectReview } from '../lib/review';
+import { collectReview, Review } from '../lib/review';
+import { readSaved } from '../lib/persist';
 import { copyText } from '../lib/copyText';
 
 interface Props {
@@ -14,6 +15,8 @@ interface Props {
   onCopied: () => void;
   onStartOver: () => void;
 }
+
+const filterReview = (r: Review | undefined, assigned: StationId[]): Review => Object.fromEntries(Object.entries(r ?? {}).filter(([id]) => assigned.includes(id as StationId)));
 
 export function Finish({ results, capstone, startedAt, assigned, onGoTo, onCopied, onStartOver }: Props) {
   const [name, setName] = useState('');
@@ -33,7 +36,9 @@ export function Finish({ results, capstone, startedAt, assigned, onGoTo, onCopie
       results: mine,
       capstone: includeCapstone ? capstone : undefined,
       assigned,
-      review: collectReview(mine, assigned),
+      // A code the teacher brought in carries its round details along; this computer's own answers win.
+      review: { ...filterReview(readSaved<Review>('broughtReview'), assigned), ...collectReview(mine, assigned) },
+      broughtIn: readSaved<string>('broughtIn'),
     });
     setCode(c);
     setCopied(null);
@@ -79,13 +84,13 @@ export function Finish({ results, capstone, startedAt, assigned, onGoTo, onCopie
       </section>
 
       <section className="panel">
-        <h3>Make your code</h3>
+        <h3>Your code</h3>
         <label className="field">
-          <span>First name and last initial</span>
-          <input type="text" maxLength={30} value={name} placeholder="e.g. Jordan M." onChange={(e) => setName(e.target.value)} />
+          <span>Your Name</span>
+          <input type="text" maxLength={30} value={name} placeholder="First name and last initial" onChange={(e) => setName(e.target.value)} />
         </label>
         <button className="btn primary" disabled={!name.trim()} onClick={make}>
-          {code ? 'Make a new code' : 'Make my code'}
+          {code ? 'Update my code' : 'Get my code'}
         </button>
         {code && (
           <>

@@ -1,5 +1,7 @@
 import { useEffect, useRef, useState } from 'react';
-import { decodeSubmission, LOOKS_LIKE_CODE, Submission } from '../lib/codec';
+import { codeMark, decodeSubmission, decodeSubmissionForGrading, LOOKS_LIKE_CODE, Submission } from '../lib/codec';
+import { readSlot, writeSlot } from '../lib/persist';
+import type { Results } from '../lib/stations';
 import { CAPSTONE_BRIEFS, CAPSTONE_PITCHES, overallScore, stationScore, StationId, STATIONS } from '../lib/stations';
 import { capstoneAmps, capstoneComplete, playCapstoneNote, riffRange, startRiff } from '../lib/capstone';
 import { copyText } from '../lib/copyText';
@@ -16,6 +18,8 @@ interface Entry {
   sub: Submission;
   overall: number | null;
   duplicateName: boolean;
+  /** Worth a second look (teacher only, never part of a grade), in plain words. */
+  flags: string[];
 }
 
 const fmtDate = (ms: number) => (ms ? new Date(ms).toLocaleString(undefined, { month: 'short', day: 'numeric', hour: 'numeric', minute: '2-digit' }) : '');
@@ -28,6 +32,9 @@ const fmtMinutes = (a: number, b: number) => {
 async function parse(text: string) {
   const seen = new Set<string>();
   const jobs: { token: string; label: string }[] = [];
+  // How often each exact code was pasted, and next to which names: two students turning in one code looks like this.
+  const pasted = new Map<string, number>();
+  const pastedBy = new Map<string, Set<string>>();
   for (const line of text.split(/\r?\n/)) {
     const tokens = line.split(/[\s,;"'|]+/).filter(Boolean);
     const codes = tokens.filter((t) => LOOKS_LIKE_CODE.test(t));
@@ -37,22 +44,50 @@ async function parse(text: string) {
       .slice(0, 40)
       .replace(/[.\s]+$/, '');
     for (const token of codes) {
+      pasted.set(token, (pasted.get(token) ?? 0) + 1);
+      if (label) pastedBy.set(token, (pastedBy.get(token) ?? new Set<string>()).add(label));
       if (seen.has(token)) continue;
       seen.add(token);
       jobs.push({ token, label });
     }
   }
-  const decoded = await Promise.all(jobs.map((j) => decodeSubmission(j.token)));
+  const decoded = await Promise.all(jobs.map((j) => decodeSubmissionForGrading(j.token)));
   const entries: Entry[] = [];
   const unreadable: string[] = [];
-  decoded.forEach((d, i) => {
-    if (!d) unreadable.push(jobs[i].label || `code starting ${jobs[i].token.slice(0, 10)}…`);
-    else entries.push({ id: entries.length, sub: d, overall: overallScore(d.results, d.assigned), duplicateName: false });
+  const nameByMark = new Map<string, string>();
+  decoded.forEach((r, i) => {
+    if (!r) return void unreadable.push(jobs[i].label || `code starting ${jobs[i].token.slice(0, 10)}…`);
+    const d = r.sub;
+    const flags: string[] = [];
+    if (r.edited) flags.push('Edited or damaged: this code fails its check, so it may have been changed by hand');
+    const times = pasted.get(jobs[i].token) ?? 1;
+    const by = [...(pastedBy.get(jobs[i].token) ?? [])];
+    if (times > 1) flags.push(`This exact code was pasted ${times} times${by.length > 1 ? ` (next to ${by.join(' and ')})` : ''}: two students may have turned in the same code`);
+    nameByMark.set(codeMark(jobs[i].token), d.name);
+    entries.push({ id: entries.length, sub: d, overall: overallScore(d.results, d.assigned), duplicateName: false, flags });
   });
   const counts = new Map<string, number>();
   const key = (e: Entry) => e.sub.name.trim().toLowerCase();
   entries.forEach((e) => counts.set(key(e), (counts.get(key(e)) ?? 0) + 1));
   entries.forEach((e) => (e.duplicateName = (counts.get(key(e)) ?? 0) > 1));
+  entries.forEach((e) => {
+    if (e.duplicateName) e.flags.push('More than one code with this name');
+    // Work brought in from a code (no name is kept on the computer, so it's matched to the codes pasted here).
+    const from = e.sub.broughtIn ? nameByMark.get(e.sub.broughtIn) : undefined;
+    if (from !== undefined && from.trim().toLowerCase() !== key(e)) e.flags.push(`Brought in from ${from || 'another student'}'s code`);
+  });
+  // The same Make a sound explanation, word for word, under two names.
+  const whys = new Map<string, Entry[]>();
+  entries.forEach((e) => {
+    const w = e.sub.capstone?.why.trim().toLowerCase().replace(/\s+/g, ' ') ?? '';
+    if (w.split(' ').length >= 8) whys.set(w, [...(whys.get(w) ?? []), e]);
+  });
+  whys.forEach((group) =>
+    group.forEach((e) => {
+      const others = [...new Set(group.filter((o) => key(o) !== key(e)).map((o) => o.sub.name || '(no name)'))];
+      if (others.length) e.flags.push(`Same Make a sound explanation, word for word, as ${others.join(', ')}`);
+    }),
+  );
   entries.sort((a, b) => a.sub.name.localeCompare(b.sub.name));
   return { entries, unreadable };
 }
@@ -62,7 +97,7 @@ function downloadCsv(entries: Entry[]) {
     const s = String(v ?? '');
     return /[",\n]/.test(s) ? `"${s.replace(/"/g, '""')}"` : s;
   };
-  const header = ['Student', 'Submitted', 'Time spent', 'Sections assigned', ...AUTO.map((s) => s.title), 'Auto-graded total', 'Make a sound: done', 'Sound name', 'Brief', 'Explanation'];
+  const header = ['Student', 'Submitted', 'Time spent', 'Sections assigned', ...AUTO.map((s) => s.title), 'Auto-graded total', 'Make a sound: done', 'Sound name', 'Brief', 'Explanation', 'Flags'];
   const rows = entries.map((e) => {
     const c = e.sub.capstone;
     return [
@@ -76,6 +111,7 @@ function downloadCsv(entries: Entry[]) {
       c?.name ?? '',
       c && c.brief >= 0 ? CAPSTONE_BRIEFS[c.brief] : '',
       c?.why ?? '',
+      e.flags.join('; '),
     ]
       .map(esc)
       .join(',');
@@ -130,6 +166,83 @@ function AssignmentBuilder() {
         </button>
         {copied && <span className="ok-line">Copied. Paste it into the Classroom assignment.</span>}
       </div>
+    </section>
+  );
+}
+
+/**
+ * Teacher tools > Bring in a student's code: puts a student's last code back on this computer (a new Chromebook or a
+ * cleared browser). Teacher only, never on the student page (his call: a student box invites copying). Adds to what is
+ * already here: each station keeps whichever score is better. No name is kept: the next code records which code it
+ * came from, and the grader flags it if that code belongs to someone else.
+ */
+function BringIn() {
+  const [text, setText] = useState('');
+  const [sub, setSub] = useState<Submission | null>(null);
+  const [state, setState] = useState<'idle' | 'bad' | 'ask' | 'done' | 'failed'>('idle');
+  const check = async () => {
+    const s = await decodeSubmission(text);
+    setSub(s);
+    setState(s ? 'ask' : 'bad');
+  };
+  const link = (s: Submission) => `${window.location.origin}${window.location.pathname}${s.assigned.length === STATIONS.length ? '' : `?s=${s.assigned.join(',')}`}`;
+  const bringIn = () => {
+    if (!sub) return;
+    const slotKey = sub.assigned.join(',');
+    const here = readSlot(slotKey);
+    const results: Results = { ...((here.results as Results) ?? {}) };
+    for (const [id, r] of Object.entries(sub.results) as [StationId, Results[StationId]][]) {
+      if ((stationScore(r) ?? -1) > (stationScore(results[id]) ?? -1)) results[id] = r;
+    }
+    const values: Record<string, unknown> = { results, broughtIn: codeMark(text), broughtReview: sub.review ?? {} };
+    const hereCap = here.capstone as Submission['capstone'];
+    if (sub.capstone && !capstoneComplete(hereCap)) values.capstone = sub.capstone;
+    if (!here.startedAt || (sub.startedAt && sub.startedAt < (here.startedAt as number))) values.startedAt = sub.startedAt;
+    setState(writeSlot(slotKey, values) ? 'done' : 'failed');
+  };
+  return (
+    <section className="panel">
+      <h3>Bring in a student’s code</h3>
+      <p className="panel-note">For a student on a different computer, or whose browser was cleared: paste their last code and their work is added to this computer. Stations already done here keep the better score.</p>
+      <textarea
+        className="code"
+        rows={3}
+        value={text}
+        onChange={(e) => {
+          setText(e.target.value);
+          setState('idle');
+        }}
+        placeholder="Paste one student's code"
+        aria-label="A student's code to bring in"
+      />
+      <div className="btn-row">
+        <button className="btn secondary" disabled={!text.trim()} onClick={check}>
+          Bring In
+        </button>
+      </div>
+      {state === 'bad' && <p className="warn">That code couldn’t be read. Ask the student to copy it again.</p>}
+      {state === 'ask' && sub && (
+        <div className="confirm-inline">
+          <p>
+            Are you sure? This adds <strong>{sub.name || 'this student'}</strong>’s work ({Object.keys(sub.results).length} station{Object.keys(sub.results).length === 1 ? '' : 's'}
+            {sub.capstone ? ' and their sound' : ''}) to this computer.
+          </p>
+          <div className="btn-row">
+            <button className="btn primary" onClick={bringIn}>
+              Yes, bring it in
+            </button>
+            <button className="btn quiet" onClick={() => setState('idle')}>
+              Cancel
+            </button>
+          </div>
+        </div>
+      )}
+      {state === 'done' && sub && (
+        <p className="ok-line">
+          Done. <a href={link(sub)}>Open their stations</a> on this computer. If someone else types their name on the next code, it will be flagged.
+        </p>
+      )}
+      {state === 'failed' && <p className="warn">This browser won’t save (a private window?), so the work couldn’t be brought in.</p>}
     </section>
   );
 }
@@ -249,10 +362,9 @@ export function TeacherGrader({ onBack }: { onBack: () => void }) {
                   <tr key={e.id} className={open === e.id ? 'open' : ''} onClick={() => setOpen(open === e.id ? null : e.id)}>
                     <th scope="row">
                       <button className="link">{e.sub.name || '(no name)'}</button>
-                      {e.duplicateName && (
-                        <span className="flag" title="This name appears on more than one code">
-                          {' '}
-                          2+ codes
+                      {e.flags.length > 0 && (
+                        <span className="flag" title={e.flags.join('\n')}>
+                          {' '}⚑{e.flags.length > 1 ? e.flags.length : ''}
                         </span>
                       )}
                     </th>
@@ -276,6 +388,7 @@ export function TeacherGrader({ onBack }: { onBack: () => void }) {
               </tfoot>
             </table>
           </div>
+          {entries.some((e) => e.flags.length) && <p className="muted small">⚑ = worth a look (the same code pasted twice, an edited code, work brought in from someone else’s code…). Click the student to see why.</p>}
           <p className="muted small">“–” means that section wasn’t assigned. Click a student to see every question, what they answered, and to hear their work.</p>
         </section>
       )}
@@ -302,12 +415,21 @@ export function TeacherGrader({ onBack }: { onBack: () => void }) {
             Turned in {fmtDate(sel.sub.submittedAt)}
             {fmtMinutes(sel.sub.startedAt, sel.sub.submittedAt) && `, ${fmtMinutes(sel.sub.startedAt, sel.sub.submittedAt)} after starting`}
           </p>
+          {sel.flags.length > 0 && (
+            <ul className="warn flag-list">
+              {sel.flags.map((f) => (
+                <li key={f}>⚑ {f}</li>
+              ))}
+            </ul>
+          )}
           <StudentReview key={sel.id} sub={sel.sub} />
           {sel.sub.assigned.includes('make') && (sel.sub.capstone ? <CapstonePlayer key={sel.id} sub={sel.sub} /> : <p className="muted">No sound made yet.</p>)}
         </section>
       )}
 
       {entries && entries.length > 0 && <ClassQuestions subs={entries.map((e) => e.sub)} />}
+
+      <BringIn />
     </div>
   );
 }

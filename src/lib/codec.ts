@@ -19,7 +19,15 @@ export interface Submission {
   assigned: StationId[];
   /** What the student saw and answered in each round. Codes made before this existed don't have it. */
   review?: Review;
+  /**
+   * Set when the teacher brought a code in on this computer (Teacher tools > Bring in a student's code): that code's
+   * check mark. No name is kept on the computer, so the grader matches it against the codes pasted with it. Key `o`.
+   */
+  broughtIn?: string;
 }
+
+/** The short check mark at the end of a code, used to tell which code some work was brought in from. */
+export const codeMark = (code: string) => code.trim().replace(/\s+/g, '').split('.').pop() || '';
 
 const SALT = 'WAVELAB_PUDDING_COMPANION_2026';
 
@@ -81,6 +89,7 @@ export async function encodeSubmission(s: Submission): Promise<string> {
     const c = s.capstone;
     packed.c = { b: c.brief, n: c.name, w: c.why, h: c.bars, p: c.pitch, k: c.punchy ? 1 : 0 };
   }
+  if (s.broughtIn) packed.o = s.broughtIn;
   const json = JSON.stringify(packed);
   return `${await compress(json)}.${checksum(json)}`;
 }
@@ -89,11 +98,25 @@ const VALID_IDS = new Set<string>(STATIONS.map((s) => s.id));
 
 /** Returns the work, or null if the code is incomplete, mistyped or edited. */
 export async function decodeSubmission(code: string): Promise<Submission | null> {
+  const d = await decodeSubmissionForGrading(code);
+  return d && !d.edited ? d.sub : null;
+}
+
+/**
+ * For the teacher's grader: also reads a code that unpacks but fails its check (hand-edited or damaged), so it can be
+ * shown with a flag instead of quietly left out. Students' own pages use the strict `decodeSubmission`.
+ */
+export async function decodeSubmissionForGrading(code: string): Promise<{ sub: Submission; edited: boolean } | null> {
   const raw = code.trim().replace(/\s+/g, '');
   const dot = raw.lastIndexOf('.');
   if (dot <= 0) return null;
   const json = await decompress(raw.slice(0, dot));
-  if (!json || checksum(json) !== raw.slice(dot + 1)) return null;
+  if (!json) return null;
+  const sub = parseJson(json);
+  return sub ? { sub, edited: checksum(json) !== raw.slice(dot + 1) } : null;
+}
+
+function parseJson(json: string): Submission | null {
   try {
     const d = JSON.parse(json);
     if (!d || d.v !== 2 || typeof d.n !== 'string' || typeof d.r !== 'object') return null;
@@ -121,6 +144,7 @@ export async function decodeSubmission(code: string): Promise<Submission | null>
       capstone,
       assigned: assigned.length ? assigned : [...ALL_IDS],
       review: cleanReview(d.d),
+      broughtIn: typeof d.o === 'string' ? d.o : undefined,
     };
   } catch {
     return null;

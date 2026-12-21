@@ -240,7 +240,7 @@ export default function App() {
 
       {MY_STATIONS.length > 1 && (
         <nav className="steps" aria-label="Stations">
-          <ol style={{ gridTemplateColumns: `repeat(${MY_STATIONS.length}, minmax(56px, 1fr))`, maxWidth: Math.max(240, MY_STATIONS.length * 104) }}>
+          <ol style={{ gridTemplateColumns: `repeat(${MY_STATIONS.length + 1}, minmax(56px, 1fr))`, maxWidth: Math.max(240, (MY_STATIONS.length + 1) * 104) }}>
             {MY_STATIONS.map((s) => {
               const n = STATIONS.indexOf(s) + 1;
               const active = view.kind === 'station' && view.id === s.id;
@@ -253,6 +253,13 @@ export default function App() {
                 </li>
               );
             })}
+            {/* Last step: turn in the code (same "Turn In" as every lab). */}
+            <li className={view.kind === 'finish' ? 'active' : ''}>
+              <button onClick={requestFinish} aria-current={view.kind === 'finish' ? 'step' : undefined} title="Turn in your work">
+                <span className="dot">↗</span>
+                <span className="step-name">Turn In</span>
+              </button>
+            </li>
           </ol>
         </nav>
       )}
@@ -309,7 +316,7 @@ export default function App() {
           {doneCount} of {MY_STATIONS.length} {MY_STATIONS.length === 1 ? 'station' : 'stations'} done. Your progress saves automatically.
         </span>
         <button className={`btn ${allDone ? 'primary' : 'quiet'}`} onClick={requestFinish}>
-          {allDone ? 'Get my code' : 'Turn in / get code'}
+          Turn In
         </button>
       </footer>
       <p className="teacher-link">

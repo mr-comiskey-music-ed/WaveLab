@@ -42,6 +42,18 @@ something to grade. It is not meant to replace the essay.
 - Percentages, not stars. Students see words ("Correct", "Close"), not
   numbers.
 
+## Turn In and Teacher tools (Dec 2026, same pattern across the labs)
+- The station strip ends with a "Turn In" step; the footer button says "Turn In". The Finish page: "Turn in your
+  work", Your Name (placeholder "First name and last initial"), Get my code. Next buttons already go to the next
+  assigned station, then Turn In.
+- Teacher tools (`?teacher`) has "Bring in a student's code" (teacher only, never on the student page: a student box
+  invites copying). It adds the code's work to that link's save slot (better score per station wins) and keeps only
+  the code's check mark (`broughtIn`), never a name. The student's next code carries it as `o`; the grader flags
+  "Brought in from X's code" when that code is pasted too under another name.
+- Flags ⚑ (teacher only, CSV "Flags"): the same exact code pasted more than once, edited/damaged codes (shown, not
+  dropped; `decodeSubmissionForGrading`, strict `decodeSubmission` unchanged), more than one code with one name,
+  brought in from another name's code, the same Make a sound explanation word for word.
+
 ## Working style
 Start from the teaching goal, then shape features around it. Suggest
 ideas and angles before building. Ask before big changes.

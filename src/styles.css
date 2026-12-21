@@ -1915,3 +1915,10 @@ kbd {
 .rv-round .rv-score.miss {
   color: var(--miss);
 }
+
+/* Teacher flags ⚑ in the student detail */
+.flag-list {
+  margin: 0 0 12px;
+  padding-left: 0;
+  list-style: none;
+}
