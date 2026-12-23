@@ -35,7 +35,7 @@ export function Finish({ results, capstone, startedAt, assigned, onGoTo, onCopie
       results: mine,
       capstone: includeCapstone ? capstone : undefined,
       assigned,
-      // A code the teacher brought in carries its round details along, for the stations whose score came from it.
+      // Only for work brought in before that teacher tool was removed: its answers stay with its scores.
       review: mergeBroughtReview(collectReview(mine, assigned), readSaved<Review>('broughtReview'), mine),
       broughtIn: readSaved<string>('broughtIn'),
     });

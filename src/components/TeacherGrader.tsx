@@ -1,8 +1,5 @@
 import { useEffect, useRef, useState } from 'react';
-import { codeMark, decodeSubmission, decodeSubmissionForGrading, LOOKS_LIKE_CODE, Submission } from '../lib/codec';
-import { readSlot, writeSlot } from '../lib/persist';
-import type { Review } from '../lib/review';
-import type { Results } from '../lib/stations';
+import { codeMark, decodeSubmissionForGrading, LOOKS_LIKE_CODE, Submission } from '../lib/codec';
 import { CAPSTONE_BRIEFS, CAPSTONE_PITCHES, overallScore, stationScore, StationId, STATIONS } from '../lib/stations';
 import { capstoneAmps, capstoneComplete, playCapstoneNote, riffRange, startRiff } from '../lib/capstone';
 import { copyText } from '../lib/copyText';
@@ -167,89 +164,6 @@ function AssignmentBuilder() {
         </button>
         {copied && <span className="ok-line">Copied. Paste it into the Classroom assignment.</span>}
       </div>
-    </section>
-  );
-}
-
-/**
- * Teacher tools > Bring in a student's code: puts a student's last code back on this computer (a new Chromebook or a
- * cleared browser). Teacher only, never on the student page (his call: a student box invites copying). Adds to what is
- * already here: each station keeps whichever score is better. No name is kept: the next code records which code it
- * came from, and the grader flags it if that code belongs to someone else.
- */
-function BringIn() {
-  const [text, setText] = useState('');
-  const [sub, setSub] = useState<Submission | null>(null);
-  const [state, setState] = useState<'idle' | 'bad' | 'ask' | 'done' | 'failed'>('idle');
-  const check = async () => {
-    const s = await decodeSubmission(text);
-    setSub(s);
-    setState(s ? 'ask' : 'bad');
-  };
-  const link = (s: Submission) => `${window.location.origin}${window.location.pathname}${s.assigned.length === STATIONS.length ? '' : `?s=${s.assigned.join(',')}`}`;
-  const bringIn = () => {
-    if (!sub) return;
-    const slotKey = sub.assigned.join(',');
-    const here = readSlot(slotKey);
-    const results: Results = { ...((here.results as Results) ?? {}) };
-    // Answers travel with the score: only stations whose score comes from this code take this code's answers.
-    // A code without answers leaves an empty list, so this computer's own answers never show under its score.
-    const broughtReview: Review = { ...((here.broughtReview as Review) ?? {}) };
-    for (const [id, r] of Object.entries(sub.results) as [StationId, Results[StationId]][]) {
-      if ((stationScore(r) ?? -1) > (stationScore(results[id]) ?? -1)) {
-        results[id] = r;
-        broughtReview[id] = sub.review?.[id] ?? [];
-      }
-    }
-    const values: Record<string, unknown> = { results, broughtIn: codeMark(text), broughtReview };
-    const hereCap = here.capstone as Submission['capstone'];
-    if (sub.capstone && !capstoneComplete(hereCap)) values.capstone = sub.capstone;
-    if (!here.startedAt || (sub.startedAt && sub.startedAt < (here.startedAt as number))) values.startedAt = sub.startedAt;
-    setState(writeSlot(slotKey, values) ? 'done' : 'failed');
-  };
-  return (
-    <section className="panel">
-      <h3>Bring in a student’s code</h3>
-      <p className="panel-note">For a student on a different computer, or whose browser was cleared: paste their last code and their work is added to this computer. Stations already done here keep the better score.</p>
-      <textarea
-        className="code"
-        rows={3}
-        value={text}
-        onChange={(e) => {
-          setText(e.target.value);
-          setState('idle');
-        }}
-        placeholder="Paste one student's code"
-        aria-label="A student's code to bring in"
-      />
-      <div className="btn-row">
-        <button className="btn secondary" disabled={!text.trim()} onClick={check}>
-          Bring In
-        </button>
-      </div>
-      {state === 'bad' && <p className="warn">That code couldn’t be read. Ask the student to copy it again.</p>}
-      {state === 'ask' && sub && (
-        <div className="confirm-inline">
-          <p>
-            Are you sure? This adds <strong>{sub.name || 'this student'}</strong>’s work ({Object.keys(sub.results).length} station{Object.keys(sub.results).length === 1 ? '' : 's'}
-            {sub.capstone ? ' and their sound' : ''}) to this computer.
-          </p>
-          <div className="btn-row">
-            <button className="btn primary" onClick={bringIn}>
-              Yes, bring it in
-            </button>
-            <button className="btn quiet" onClick={() => setState('idle')}>
-              Cancel
-            </button>
-          </div>
-        </div>
-      )}
-      {state === 'done' && sub && (
-        <p className="ok-line">
-          Done. <a href={link(sub)}>Open their stations</a> on this computer. If someone else types their name on the next code, it will be flagged.
-        </p>
-      )}
-      {state === 'failed' && <p className="warn">This browser won’t save (a private window?), so the work couldn’t be brought in.</p>}
     </section>
   );
 }
@@ -435,8 +349,6 @@ export function TeacherGrader({ onBack }: { onBack: () => void }) {
       )}
 
       {entries && entries.length > 0 && <ClassQuestions subs={entries.map((e) => e.sub)} />}
-
-      <BringIn />
     </div>
   );
 }

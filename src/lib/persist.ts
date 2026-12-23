@@ -13,7 +13,7 @@ let data: Record<string, unknown> = {};
 let timer: number | undefined;
 
 export function initProgress(assignmentKey: string) {
-  slot = slotFor(assignmentKey);
+  slot = `wavelab-progress:${assignmentKey || 'all'}`;
   try {
     data = JSON.parse(localStorage.getItem(slot) || '{}') || {};
   } catch {
@@ -39,33 +39,6 @@ export function readSaved<T>(key: string): T | undefined {
 export function writeSaved(key: string, value: unknown) {
   data[key] = value;
   save();
-}
-
-/** The save slot a link with these sections uses (see `initProgress`). */
-export const slotFor = (assignmentKey: string) => `wavelab-progress:${assignmentKey || 'all'}`;
-
-/** Reads another link's save slot (Teacher tools > Bring in a student's code). */
-export function readSlot(assignmentKey: string): Record<string, unknown> {
-  if (slotFor(assignmentKey) === slot) return { ...data };
-  try {
-    return JSON.parse(localStorage.getItem(slotFor(assignmentKey)) || '{}') || {};
-  } catch {
-    return {};
-  }
-}
-
-/** Writes values into a link's save slot. Returns false if the browser won't save. */
-export function writeSlot(assignmentKey: string, values: Record<string, unknown>): boolean {
-  if (slotFor(assignmentKey) === slot) {
-    Object.assign(data, values);
-    window.clearTimeout(timer);
-  }
-  try {
-    localStorage.setItem(slotFor(assignmentKey), JSON.stringify({ ...readSlot(assignmentKey), ...values }));
-    return true;
-  } catch {
-    return false;
-  }
 }
 
 export function clearProgress() {
