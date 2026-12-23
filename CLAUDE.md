@@ -46,10 +46,13 @@ something to grade. It is not meant to replace the essay.
 - The station strip ends with a "Turn In" step; the footer button says "Turn In". The Finish page: "Turn in your
   work", Your Name (placeholder "First name and last initial"), Get my code. Next buttons already go to the next
   assigned station, then Turn In.
-- Teacher tools (`?teacher`) grades codes in a batch only. "Bring in a student's code" was removed (my call, Dec 2026):
-  don't add it back. Work already brought in with it still keeps its flag and answers (`broughtIn`, `mergeBroughtReview`).
+- Teacher tools (`?teacher`) has "Bring in a student's code" right below the Grade codes box (keep it; teacher only, never on the student page: a student box
+  invites copying). It adds the code's work to that link's save slot (better score per station wins) and keeps only
+  the code's check mark (`broughtIn`), never a name. The student's next code carries it as `o`; the grader flags
+  "Brought in from X's code" when that code is pasted too under another name.
+  Answers travel with the score: a brought-in station shows that code's answers, never this computer's (`mergeBroughtReview`).
 - Flags ⚑ (teacher only, CSV "Flags"): the same exact code pasted more than once, edited/damaged codes (shown, not
-  dropped; `decodeSubmissionForGrading`), more than one code with one name,
+  dropped; `decodeSubmissionForGrading`, strict `decodeSubmission` unchanged), more than one code with one name,
   brought in from another name's code, the same Make a sound explanation word for word.
 
 ## Working style

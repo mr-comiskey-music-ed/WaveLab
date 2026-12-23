@@ -20,8 +20,8 @@ export interface Submission {
   /** What the student saw and answered in each round. Codes made before this existed don't have it. */
   review?: Review;
   /**
-   * Older saves only: the check mark of a code brought in with a teacher tool that was removed in Dec 2026. Still
-   * read so that work keeps its flag and its answers. Key `o`.
+   * Set when the teacher brought a code in on this computer (Teacher tools > Bring in a student's code): that code's
+   * check mark. No name is kept on the computer, so the grader matches it against the codes pasted with it. Key `o`.
    */
   broughtIn?: string;
 }
@@ -96,9 +96,15 @@ export async function encodeSubmission(s: Submission): Promise<string> {
 
 const VALID_IDS = new Set<string>(STATIONS.map((s) => s.id));
 
+/** Returns the work, or null if the code is incomplete, mistyped or edited. */
+export async function decodeSubmission(code: string): Promise<Submission | null> {
+  const d = await decodeSubmissionForGrading(code);
+  return d && !d.edited ? d.sub : null;
+}
+
 /**
- * Reads a code for the teacher's grader. Also reads a code that unpacks but fails its check (hand-edited or damaged), so it can be
- * shown with a flag instead of quietly left out.
+ * For the teacher's grader: also reads a code that unpacks but fails its check (hand-edited or damaged), so it can be
+ * shown with a flag instead of quietly left out. Students' own pages use the strict `decodeSubmission`.
  */
 export async function decodeSubmissionForGrading(code: string): Promise<{ sub: Submission; edited: boolean } | null> {
   const raw = code.trim().replace(/\s+/g, '');
