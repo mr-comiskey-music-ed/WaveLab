@@ -3,7 +3,7 @@
   --sheet: #ffffff;
   --ink: #17233a;
   --ink-soft: #4a5874;
-  --muted: #66728a;
+  --muted: #5c6880;
   --grid: #e6ebf3;
   --grid-strong: #cdd6e4;
   --trace-a: #0380f4;
@@ -12,7 +12,7 @@
   --accent-dark: #174c9e;
   --good: #1b7f50;
   --good-bg: #e6f5ed;
-  --part: #9a6410;
+  --part: #8a590d;
   --part-bg: #fbf1dc;
   --miss: #b8400f;
   --miss-bg: #fbeae2;
@@ -87,6 +87,8 @@ textarea {
 }
 
 .wordmark {
+  margin: 0;
+  line-height: 1.2;
   font-weight: 700;
   font-size: 24px;
   letter-spacing: -0.01em;
@@ -258,6 +260,7 @@ textarea {
 }
 
 .panel-note {
+  max-width: 35em;
   margin: -6px 0 0;
   color: var(--ink-soft);
   font-size: 15px;
@@ -610,7 +613,7 @@ textarea {
 }
 
 .btn.stop {
-  background: var(--trace-b);
+  background: #d3165a;
   color: #fff;
 }
 
@@ -1921,4 +1924,161 @@ kbd {
   margin: 0 0 12px;
   padding-left: 0;
   list-style: none;
+}
+
+/* ---------- keeping the question near the top in split screen ---------- */
+@media (max-width: 900px) {
+  .top {
+    padding: 8px 12px;
+    gap: 6px 10px;
+  }
+
+  .top .tagline {
+    display: none;
+  }
+
+  .top .logo {
+    width: 28px;
+    height: 28px;
+  }
+
+  .top .wordmark {
+    font-size: 21px;
+  }
+
+  .top-actions .btn.small {
+    padding: 6px 10px;
+  }
+
+  .volume input {
+    width: 76px;
+  }
+
+  .steps {
+    padding: 6px 8px 2px;
+  }
+
+  .page {
+    padding-top: 12px;
+  }
+
+  .station-head {
+    margin-bottom: 10px;
+  }
+
+  .station-head h2 {
+    font-size: 26px;
+    margin-bottom: 2px;
+  }
+
+  .goal {
+    font-size: 16px;
+    margin-bottom: 6px;
+  }
+
+  .read-first {
+    display: block;
+    padding: 6px 12px;
+    font-size: 14px;
+  }
+
+  .read-first .link {
+    margin-left: 8px;
+  }
+
+  .panel {
+    padding: 14px 16px 16px;
+    gap: 10px;
+  }
+}
+
+/* Teacher tools keeps its label: there is nothing else to say which page this is. */
+.top .tagline.keep {
+  display: inline;
+}
+
+.skip-rounds {
+  margin: 8px 0 0;
+  font-size: 15px;
+}
+
+/* Places focus moves to on its own: scrolled clear of the sticky bottom bar. */
+#rounds,
+.round-bar,
+.feedback {
+  scroll-margin: 12px 0 84px;
+}
+
+#rounds:focus,
+.round-bar:focus {
+  outline: none;
+}
+
+.window-tip {
+  display: flex;
+  justify-content: center;
+  gap: 4px 12px;
+  flex-wrap: wrap;
+}
+
+/* Phase rounds: one bold task, then the story behind it */
+.setup {
+  margin: -4px 0 0;
+  max-width: 38em;
+  font-size: 16px;
+}
+
+.setup-list {
+  margin: 0;
+  padding-left: 22px;
+  max-width: 38em;
+  font-size: 16px;
+  display: grid;
+  gap: 6px;
+}
+
+/* ---------- set-up pop-up: fits a half-screen window, with its button always in view ---------- */
+.modal .split-diagram {
+  max-width: 260px;
+  margin-bottom: 10px;
+}
+
+/* Short windows: the steps matter more than the picture. */
+@media (max-height: 760px) {
+  .modal .split-diagram {
+    display: none;
+  }
+}
+
+.modal .setup-steps li .keys {
+  display: inline;
+  color: inherit;
+  margin: 0;
+}
+
+.modal .setup-steps {
+  gap: 8px;
+}
+
+.other-computers {
+  font-size: 14px;
+  color: var(--ink-soft);
+  margin-bottom: 8px;
+}
+
+.other-computers summary {
+  cursor: pointer;
+}
+
+.other-computers p {
+  margin: 6px 0 0;
+}
+
+.modal-actions.pinned {
+  position: sticky;
+  bottom: -18px;
+  margin: 0 -22px -18px;
+  padding: 10px 22px 14px;
+  background: var(--sheet);
+  border-top: 1px solid var(--grid);
 }

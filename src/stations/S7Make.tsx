@@ -124,7 +124,7 @@ export function S7Make({ info, capstone: c, choices, onChange, onFinish }: Props
             onFinish();
           }}
         >
-          Get my code
+          Turn In
         </button>
       </Section>
     </div>

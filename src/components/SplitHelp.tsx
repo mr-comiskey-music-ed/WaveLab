@@ -1,9 +1,26 @@
-import { useEffect, useRef } from 'react';
+import { useEffect, useRef, useSyncExternalStore } from 'react';
 import { SITE_URL } from '../lib/stations';
+
+// How many times the Waveforms site was opened from this tab (kept across refreshes), for the "close the old one" reminder.
+const OPENED_KEY = 'wavelab-site-opened';
+let opened = (() => {
+  try {
+    return Number(sessionStorage.getItem(OPENED_KEY)) || 0;
+  } catch {
+    return 0;
+  }
+})();
+const listeners = new Set<() => void>();
+const subscribe = (f: () => void) => {
+  listeners.add(f);
+  return () => void listeners.delete(f);
+};
+export const useSiteOpened = () => useSyncExternalStore(subscribe, () => opened);
 
 /**
  * Opens the Waveforms site in its own window on the left half of the screen.
- * Reusing the same window name means later clicks move that window instead of opening new ones.
+ * Every call opens a new window: "noopener" (needed for the scroll, see below) means Chrome can't reuse or close the
+ * last one, so students are reminded to close it themselves.
  */
 export function openSite(url: string = SITE_URL) {
   const w = Math.round((window.screen.availWidth || 1366) / 2);
@@ -12,6 +29,13 @@ export function openSite(url: string = SITE_URL) {
   // links in windows that weren't opened by another site's script, so this lets the
   // section links scroll to the right heading.
   window.open(url, 'waveforms-site', `noopener,popup,width=${w},height=${h},left=0,top=0`);
+  opened += 1;
+  try {
+    sessionStorage.setItem(OPENED_KEY, String(opened));
+  } catch {
+    /* fine */
+  }
+  listeners.forEach((f) => f());
 }
 
 export function SplitHelp({ onClose }: { onClose: () => void }) {
@@ -67,8 +91,10 @@ export function SplitHelp({ onClose }: { onClose: () => void }) {
           to snap it to the right half.
         </li>
       </ol>
-      <p className="muted small">
-        Not on a Chromebook? On Windows use{' '}
+      <details className="other-computers">
+        <summary>Not on a Chromebook?</summary>
+        <p>
+        On Windows use{' '}
         <span className="keys">
           <kbd>Win</kbd> + <kbd>←</kbd>
         </span>{' '}
@@ -77,8 +103,9 @@ export function SplitHelp({ onClose }: { onClose: () => void }) {
           <kbd>Win</kbd> + <kbd>→</kbd>
         </span>
         . On a Mac, hold the mouse on the green button at the top-left of a window and choose to tile it left or right.
-      </p>
-      <div className="modal-actions">
+        </p>
+      </details>
+      <div className="modal-actions pinned">
         <button className="btn primary" onClick={onClose}>
           I'm set up
         </button>

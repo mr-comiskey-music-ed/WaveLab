@@ -115,7 +115,7 @@ function hintText(target: number[]) {
 
 const LABEL = (q: Q) => (q.kind === 'point' ? 'Add two points' : q.kind === 'pick' ? 'Pick the combined wave' : `Match ${q.target.length} harmonics by ear`);
 
-export function S4Additive({ info, done, onComplete, onRevise, onNext }: StationProps) {
+export function S4Additive({ info, done, onComplete, onRevise, onNext, nextLabel }: StationProps) {
   const [qs, setQs] = useSaved('add:qs', makeQuestions);
   const [mine, setMine] = useSaved<Record<number, number[]>>('add:mine', () =>
     Object.fromEntries(qs.map((q, i) => [i, q.kind === 'match' ? q.target.map((_, k) => (k === 0 ? 1 : 0)) : []]))
@@ -200,7 +200,7 @@ export function S4Additive({ info, done, onComplete, onRevise, onNext }: Station
           scores={r.scores}
           labels={qs.map(LABEL)}
           kinds={qs.map((x) => (x.kind === 'match' ? 'skill' : 'mc'))}
-          onNext={onNext}
+          onNext={onNext} nextLabel={nextLabel}
           onRetry={retryEar}
           retryLabel="Try the ear training questions again"
           retried={r.retried}
@@ -385,7 +385,7 @@ export function S4Additive({ info, done, onComplete, onRevise, onNext }: Station
         title="Playground: the drawbar organ"
         note={
           <>
-            Fun fact: a Hammond organ (the sound of the Black church and gospel music, and all over blues, R&B, soul, jazz and rock) is additive synthesis you can play. Each drawbar adds one sine-wave harmonic, just like the faders above. Pull a bar down to make it louder. The names (16′,
+            Fun fact: a Hammond organ (the sound of the Black church and gospel music, and all over blues, R&B, soul, jazz and rock) is additive synthesis you can play. Each drawbar adds one sine-wave harmonic, just like the faders in the matching rounds. Pull a bar down to make it louder. The names (16′,
             8′, 4′...) come from pipe-organ pipe lengths: 8′ is the note you play, 4′ is an octave up, 16′ an octave down. The Leslie is the spinning speaker that gives the organ its swirl.
             Nothing here is graded, so play!
           </>
@@ -405,10 +405,10 @@ export function S4Additive({ info, done, onComplete, onRevise, onNext }: Station
         </a>
       </section>
 
-      {onNext && (
+      {summary && onNext && (
         <div className="page-next">
           <button className="btn primary" onClick={onNext}>
-            Go to the next station
+            {nextLabel ?? 'Go to the next station'}
           </button>
         </div>
       )}

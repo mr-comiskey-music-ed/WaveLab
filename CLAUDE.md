@@ -50,6 +50,7 @@ something to grade. It is not meant to replace the essay.
   invites copying). It adds the code's work to that link's save slot (better score per station wins) and keeps only
   the code's check mark (`broughtIn`), never a name. The student's next code carries it as `o`; the grader flags
   "Brought in from X's code" when that code is pasted too under another name.
+  Answers travel with the score: a brought-in station shows that code's answers, never this computer's (`mergeBroughtReview`).
 - Flags ⚑ (teacher only, CSV "Flags"): the same exact code pasted more than once, edited/damaged codes (shown, not
   dropped; `decodeSubmissionForGrading`, strict `decodeSubmission` unchanged), more than one code with one name,
   brought in from another name's code, the same Make a sound explanation word for word.

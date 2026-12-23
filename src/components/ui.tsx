@@ -2,9 +2,22 @@ import { ReactNode, useEffect, useId, useRef, useState } from 'react';
 import { audio } from '../lib/audio';
 import { roundTone, roundWord, sectionLink, SITE_NAME, StationInfo, StationResult } from '../lib/stations';
 import { useSaved } from '../lib/persist';
-import { openSite } from './SplitHelp';
+import { openSite, useSiteOpened } from './SplitHelp';
 
 const CLEARED = null as unknown as number;
+
+/**
+ * Keyboard and screen reader users keep their place: answering, or changing rounds, disables or removes the button that
+ * was just pressed, which would drop focus to the top of the page. Those actions ask for focus here, and whatever
+ * appears next (the explanation, the new round, the results) takes it. Nothing takes focus on a plain page load.
+ */
+let focusWanted = false;
+function takeFocus(el: HTMLElement | null) {
+  if (!focusWanted || !el) return;
+  focusWanted = false;
+  el.focus({ preventScroll: true });
+  el.scrollIntoView({ block: 'nearest' });
+}
 
 /**
  * Steps through a fixed set of rounds (saved across reloads); reports scores once when all are done.
@@ -28,6 +41,7 @@ export function useRounds(
 
   const answer = (score: number) => {
     if (scores[index] !== undefined && scores[index] !== null) return;
+    focusWanted = true;
     const next = [...scores];
     next[index] = Math.max(0, Math.min(100, Math.round(score)));
     if (retry) {
@@ -72,7 +86,8 @@ export function useRounds(
   };
 }
 
-export function StationHeader({ info }: { info: StationInfo }) {
+/** `skipTo` adds a link down to the rounds (id "rounds") on stations that start with a long playground. */
+export function StationHeader({ info, skipTo }: { info: StationInfo; skipTo?: string }) {
   return (
     <header className="station-head">
       <h2>{info.title}</h2>
@@ -85,6 +100,20 @@ export function StationHeader({ info }: { info: StationInfo }) {
           Jump there
         </button>
       </p>
+      {skipTo && (
+        <p className="skip-rounds">
+          <button
+            className="link"
+            onClick={() => {
+              const el = document.getElementById('rounds');
+              el?.focus({ preventScroll: true });
+              el?.scrollIntoView({ block: 'start' });
+            }}
+          >
+            {skipTo}
+          </button>
+        </p>
+      )}
     </header>
   );
 }
@@ -92,6 +121,7 @@ export function StationHeader({ info }: { info: StationInfo }) {
 /** Shown the first time a student opens a station: which section to read, with a jump link. */
 export function ReadFirstModal({ info, onClose }: { info: StationInfo; onClose: () => void }) {
   const ref = useRef<HTMLDialogElement>(null);
+  const openedBefore = useSiteOpened() > 0;
   useEffect(() => {
     const d = ref.current!;
     if (!d.open) d.showModal();
@@ -119,6 +149,11 @@ export function ReadFirstModal({ info, onClose }: { info: StationInfo; onClose: 
         </span>{' '}
         and type <strong>{info.findText}</strong> to jump there.
       </p>
+      {openedBefore && (
+        <p className="small">
+          <strong>It opens in a new window each time.</strong> Close the old Waveforms window so they don’t pile up.
+        </p>
+      )}
       <div className="modal-actions">
         <button className="btn primary" onClick={onClose}>
           Got it
@@ -128,9 +163,9 @@ export function ReadFirstModal({ info, onClose }: { info: StationInfo; onClose: 
   );
 }
 
-export function Section({ title, children, note }: { title: string; children: ReactNode; note?: ReactNode }) {
+export function Section({ title, children, note, id }: { title: string; children: ReactNode; note?: ReactNode; id?: string }) {
   return (
-    <section className="panel">
+    <section className="panel" id={id} tabIndex={id ? -1 : undefined}>
       <h3>{title}</h3>
       {note && <p className="panel-note">{note}</p>}
       {children}
@@ -139,8 +174,10 @@ export function Section({ title, children, note }: { title: string; children: Re
 }
 
 export function RoundBar({ index, total, scores }: { index: number; total: number; scores: number[] }) {
+  const ref = useRef<HTMLDivElement>(null);
+  useEffect(() => takeFocus(ref.current), [index]);
   return (
-    <div className="round-bar" aria-label={`Round ${index + 1} of ${total}`}>
+    <div className="round-bar" ref={ref} tabIndex={-1} role="group" aria-label={`Round ${index + 1} of ${total}`}>
       <span>
         Round {index + 1} of {total}
       </span>
@@ -196,8 +233,10 @@ export function Choices({
 export function Feedback({ ok, children }: { ok: boolean | 'partial'; children: ReactNode }) {
   const cls = ok === true ? 'good' : ok === 'partial' ? 'part' : 'miss';
   const head = ok === true ? 'Yes!' : ok === 'partial' ? 'Close.' : 'Not quite.';
+  const ref = useRef<HTMLDivElement>(null);
+  useEffect(() => takeFocus(ref.current), []);
   return (
-    <div className={`feedback ${cls}`} role="status">
+    <div className={`feedback ${cls}`} ref={ref} tabIndex={-1} role="group" aria-label="How you did">
       <strong>{head}</strong> {children}
     </div>
   );
@@ -226,12 +265,16 @@ export function NextButton({
   onNext: () => void;
   onFinish?: () => void;
 }) {
+  const moving = (go?: () => void) => () => {
+    focusWanted = true;
+    go?.();
+  };
   return (
     <div className="next-row">
-      <button className="btn quiet" disabled={isFirst ?? index === 0} onClick={onPrev}>
+      <button className="btn quiet" disabled={isFirst ?? index === 0} onClick={moving(onPrev)}>
         ← Prev round
       </button>
-      <button className="btn primary" disabled={!answered} onClick={isLast ? onFinish : onNext}>
+      <button className="btn primary" disabled={!answered} onClick={moving(isLast ? onFinish : onNext)}>
         {isLast ? 'Finish this station' : 'Next round →'}
       </button>
     </div>
@@ -260,8 +303,10 @@ export function StationDone({
   retried?: boolean;
 }) {
   const right = scores.filter((s) => s >= 95).length;
+  const ref = useRef<HTMLElement>(null);
+  useEffect(() => takeFocus(ref.current), []);
   return (
-    <section className="panel done">
+    <section className="panel done" id="rounds" ref={ref} tabIndex={-1} aria-label="Station complete">
       <h3>Station complete</h3>
       {scores.length > 0 && (
         <p className="done-score">

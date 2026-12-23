@@ -89,8 +89,11 @@ export function HeadphoneScene() {
 
       {/* the rumble travelling from the bus to the headphones' outside mic */}
       <path d={RUMBLE_PATH} className="rumble-flow" fill="none" stroke="var(--trace-a)" strokeWidth="3" strokeLinecap="round" />
-      <text x="213" y="76" textAnchor="middle" fontSize="12" fontWeight="700" fill="var(--trace-a)">
-        rumble of the bus
+      <text x="214" y="64" textAnchor="middle" fontSize="12" fontWeight="700" fill="var(--trace-a)">
+        rumble of
+        <tspan x="214" dy="14">
+          the bus
+        </tspan>
       </text>
 
       {/* head + headphones (big enough to hold the label) */}

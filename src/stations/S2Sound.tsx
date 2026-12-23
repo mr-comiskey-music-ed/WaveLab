@@ -191,7 +191,7 @@ function ConeGraph({ children }: { children: React.ReactNode }) {
   );
 }
 
-export function S2Sound({ info, done, onComplete, onNext }: StationProps) {
+export function S2Sound({ info, done, onComplete, onNext, nextLabel }: StationProps) {
   const [wave, setWave] = useState<WaveType>('sine');
   const [amp, setAmp] = useState(0.8);
   const playheadRef = useRef<number | null>(0);
@@ -253,7 +253,7 @@ export function S2Sound({ info, done, onComplete, onNext }: StationProps) {
           scores={r.scores}
           labels={qs.map((x) => (x.kind === 'cone' ? 'Where is the cone?' : IDEAS[x.idea].q))}
           kinds={qs.map(() => 'mc' as const)}
-          onNext={onNext}
+          onNext={onNext} nextLabel={nextLabel}
         />
       ) : (
         <Section title="Check yourself" note="One try per round.">

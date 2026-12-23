@@ -3,7 +3,8 @@ import { ORDINAL, WHICH_OPTIONS } from '../stations/S3Harmonics';
 import { matchGrade, matchScore } from '../stations/S4Additive';
 import { ALL_STEPS, INTERVALS } from '../stations/S6Chords';
 import { PhaseKind, PhaseSetup, phaseGrade } from './phase';
-import type { Rec } from './review';
+import type { Rec, Review } from './review';
+import type { Results, StationId } from './stations';
 import { midiName, recipe, WAVE_NAMES, WaveType } from './waves';
 
 /** Turns a stored answer back into words a teacher can read at a glance. */
@@ -168,4 +169,33 @@ export function attemptGrade(r: Rec): number {
     default:
       return r.p === r.c ? 100 : 50;
   }
+}
+
+/**
+ * Puts together the answers for a code when the teacher brought work in on this computer. A brought-in station shows
+ * the brought-in answers, so they always belong with its score. The one exception is a round the student has since
+ * retried here and improved: then only this computer's answer matches the score.
+ */
+export function mergeBroughtReview(here: Review, brought: Review | undefined, results: Results): Review {
+  const out: Review = { ...here };
+  for (const [key, recs] of Object.entries(brought ?? {})) {
+    const id = key as StationId;
+    const rounds = results[id]?.rounds;
+    if (!rounds) continue;
+    const fits = (r: Rec | null | undefined, score: number) => {
+      try {
+        return !!r && Math.abs(attemptGrade(r) - score) <= 1;
+      } catch {
+        return false; // a damaged record never stops a student from making their code
+      }
+    };
+    const merged = rounds.map((score, i) => {
+      const b = recs?.[i] ?? null;
+      const h = here[id]?.[i] ?? null;
+      return b && !fits(b, score) && fits(h, score) ? h : b;
+    });
+    if (merged.some(Boolean)) out[id] = merged;
+    else delete out[id];
+  }
+  return out;
 }

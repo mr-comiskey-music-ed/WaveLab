@@ -94,7 +94,7 @@ const LABEL: Record<Q['kind'], string> = {
   hz1ms: 'Frequency of a real sound',
 };
 
-export function S1Reading({ info, done, onComplete, onNext }: StationProps) {
+export function S1Reading({ info, done, onComplete, onNext, nextLabel }: StationProps) {
   const [qs] = useSaved('read:qs', makeQuestions);
   const [picked, setPicked] = useSaved<Record<number, string>>('read:picked', {});
   const [summary, setSummary] = useSaved('read:summary', false);
@@ -149,7 +149,7 @@ export function S1Reading({ info, done, onComplete, onNext }: StationProps) {
     <div className="station">
       <StationHeader info={info} />
       {summary ? (
-        <StationDone scores={r.scores} labels={qs.map((x) => LABEL[x.kind])} kinds={qs.map(() => 'mc' as const)} onNext={onNext} />
+        <StationDone scores={r.scores} labels={qs.map((x) => LABEL[x.kind])} kinds={qs.map(() => 'mc' as const)} onNext={onNext} nextLabel={nextLabel} />
       ) : (
         <Section
           title="Predict, then hear"
@@ -161,7 +161,7 @@ export function S1Reading({ info, done, onComplete, onNext }: StationProps) {
           {q.kind === 'amp' && (
             <>
               <p className="question">What is the amplitude of this wave?</p>
-              <WavePlot traces={[{ fn: sine(q.tone), color: 'var(--trace-a)' }]} duration={1} yMax={1.1} yLabels timeAxis height={230} label="A sine wave with displacement labels" />
+              <WavePlot traces={[{ fn: sine(q.tone), color: 'var(--trace-a)' }]} duration={1} yMax={1.1} yLabels timeAxis height={200} label="A sine wave with displacement labels" />
               <Choices options={q.options.map((o) => ({ id: String(o), label: String(o) }))} correct={correct} picked={choice} onPick={choose} columns={4} />
               <FeedbackSlot>{choice && (
                 <Feedback ok={ok}>

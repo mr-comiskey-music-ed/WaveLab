@@ -77,7 +77,7 @@ function sumFn(st: Stack, root: number) {
   return (t: number) => freqs.reduce((sum, f) => sum + 0.8 * Math.sin(2 * Math.PI * f * t), 0);
 }
 
-export function S6Chords({ info, done, onComplete, onNext }: StationProps) {
+export function S6Chords({ info, done, onComplete, onNext, nextLabel }: StationProps) {
   const [exId, setExId] = useState('P5');
   const ex = byId(exId);
   const baseHz = midiToFreq(EXPLORE_ROOT) / ex.ratio[0];
@@ -178,7 +178,7 @@ export function S6Chords({ info, done, onComplete, onNext }: StationProps) {
       </Section>
 
       {summary ? (
-        <StationDone scores={r.scores} labels={qs.map((x) => `${x.kind === 'slider' ? 'Build' : 'Match'} the ${byId(x.answer).name.toLowerCase()}`)} kinds={qs.map(() => 'mc' as const)} onNext={onNext} />
+        <StationDone scores={r.scores} labels={qs.map((x) => `${x.kind === 'slider' ? 'Build' : 'Match'} the ${byId(x.answer).name.toLowerCase()}`)} kinds={qs.map(() => 'mc' as const)} onNext={onNext} nextLabel={nextLabel} />
       ) : (
         <Section
           title="Match the interval"

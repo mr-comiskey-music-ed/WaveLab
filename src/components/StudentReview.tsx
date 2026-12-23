@@ -47,7 +47,9 @@ function Round({ id, index, score, rec }: { id: StationId; index: number; score:
     rec && grade !== null && Math.abs(grade - score) > 1
       ? isPhase
         ? 'The controls shown may have moved after they locked this round in, so they might not match the score exactly. The score is what counts.'
-        : `This card shows their latest try (${grade}). They retried, and the best try is what’s scored.`
+        : id === 'harm' || id === 'add'
+        ? `This card shows their latest try (${grade}). They retried, and the best try is what’s scored.`
+        : 'These answers don’t match the score, so they may be from a different attempt. The score is what counts.'
       : null;
 
   const d = rec ? describe(rec) : null;

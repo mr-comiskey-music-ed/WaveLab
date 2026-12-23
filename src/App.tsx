@@ -4,7 +4,7 @@ import { assignedFromUrl, Capstone, CAPSTONE_BRIEFS, Results, StationId, Station
 import { capstoneComplete, emptyCapstone } from './lib/capstone';
 import { clearProgress, initProgress, useSaved } from './lib/persist';
 import { shuffle } from './lib/waves';
-import { openSite, SplitHelp } from './components/SplitHelp';
+import { openSite, SplitHelp, useSiteOpened } from './components/SplitHelp';
 import { Finish } from './components/Finish';
 import { TeacherGrader } from './components/TeacherGrader';
 import { ConfirmTurnIn, ReadFirstModal } from './components/ui';
@@ -122,6 +122,8 @@ export default function App() {
   const [showHelp, setShowHelp] = useState(() => !IS_TEACHER && !getFlag(HELP_SEEN_KEY));
   const [volumeTip, setVolumeTip] = useState(() => !getFlag(VOLUME_TIP_KEY));
   const [wideTip, setWideTip] = useState(false);
+  const siteOpened = useSiteOpened();
+  const [windowTipSeen, setWindowTipSeen] = useState(siteOpened);
   const copiedRef = useRef(false);
 
   useEffect(() => {
@@ -177,8 +179,8 @@ export default function App() {
         <header className="top">
           <div className="brand">
             <Logo />
-            <span className="wordmark">WaveLab</span>
-            <span className="tagline">Teacher tools</span>
+            <h1 className="wordmark">WaveLab</h1>
+            <span className="tagline keep">Teacher tools</span>
           </div>
           <div className="top-actions">
             <VolumeControl />
@@ -199,7 +201,7 @@ export default function App() {
       <header className="top">
         <div className="brand">
           <Logo />
-          <span className="wordmark">WaveLab</span>
+          <h1 className="wordmark">WaveLab</h1>
           <span className="tagline">A lab companion to The Pudding’s interactive Waveforms site</span>
         </div>
         <div className="top-actions">
@@ -225,6 +227,14 @@ export default function App() {
               setFlag(VOLUME_TIP_KEY);
             }}
           >
+            Done
+          </button>
+        </div>
+      )}
+      {siteOpened > 1 && siteOpened !== windowTipSeen && (
+        <div className="tip window-tip" role="status">
+          <span>The Waveforms site opened in a new window. Close the old one so they don’t pile up.</span>
+          <button className="link" onClick={() => setWindowTipSeen(siteOpened)}>
             Done
           </button>
         </div>
@@ -289,6 +299,7 @@ export default function App() {
                   onComplete={complete(currentInfo.id)}
                   onRevise={revise(currentInfo.id)}
                   onNext={nextStation ? () => goStation(nextStation.id) : requestFinish}
+                  nextLabel={nextStation ? 'Go to the next station' : 'Turn In'}
                 />
               );
             })()

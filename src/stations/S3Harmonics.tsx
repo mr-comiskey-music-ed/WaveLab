@@ -142,7 +142,7 @@ const LABEL: Record<Q['kind'], string> = {
   which: 'Which harmonics',
 };
 
-export function S3Harmonics({ info, done, onComplete, onRevise, onNext }: StationProps) {
+export function S3Harmonics({ info, done, onComplete, onRevise, onNext, nextLabel }: StationProps) {
   const [refWave, setRefWave] = useState<WaveType>('sine');
   const [qs, setQs] = useSaved('harm:qs', makeQuestions);
   const [picked, setPicked] = useSaved<Record<number, string>>('harm:picked', {});
@@ -178,7 +178,7 @@ export function S3Harmonics({ info, done, onComplete, onRevise, onNext }: Statio
 
   return (
     <div className="station">
-      <StationHeader info={info} />
+      <StationHeader info={info} skipTo={summary ? 'Skip to your results' : 'Skip to the graded rounds'} />
       <Section title="Listen to the four waveforms" note="Same note, four shapes. The bar chart shows each one's harmonics, like the charts on the Waveforms site (with a 1 Hz root). Listen a few times: you won't see the shapes in the ear rounds.">
         <div className="seg" role="group" aria-label="Waveform">
           {WAVE_TYPES.map((w) => (
@@ -212,13 +212,13 @@ export function S3Harmonics({ info, done, onComplete, onRevise, onNext }: Statio
           scores={r.scores}
           labels={qs.map((x) => LABEL[x.kind])}
           kinds={qs.map(() => 'mc' as const)}
-          onNext={onNext}
+          onNext={onNext} nextLabel={nextLabel}
           onRetry={retryEar}
           retryLabel="Try the ear training questions again"
           retried={r.retried}
         />
       ) : (
-        <Section title="Check yourself" note="One try per round. Ear rounds use a different note each time, so listen for the tone color, not the pitch.">
+        <Section id="rounds" title="Check yourself" note="One try per round. Ear rounds use a different note each time, so listen for the tone color, not the pitch.">
           <RoundBar index={r.index} total={qs.length} scores={r.scores} />
 
 <div className="q-stage stage-harm">

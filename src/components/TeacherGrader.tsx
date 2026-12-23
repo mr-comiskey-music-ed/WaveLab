@@ -1,6 +1,7 @@
 import { useEffect, useRef, useState } from 'react';
 import { codeMark, decodeSubmission, decodeSubmissionForGrading, LOOKS_LIKE_CODE, Submission } from '../lib/codec';
 import { readSlot, writeSlot } from '../lib/persist';
+import type { Review } from '../lib/review';
 import type { Results } from '../lib/stations';
 import { CAPSTONE_BRIEFS, CAPSTONE_PITCHES, overallScore, stationScore, StationId, STATIONS } from '../lib/stations';
 import { capstoneAmps, capstoneComplete, playCapstoneNote, riffRange, startRiff } from '../lib/capstone';
@@ -191,10 +192,16 @@ function BringIn() {
     const slotKey = sub.assigned.join(',');
     const here = readSlot(slotKey);
     const results: Results = { ...((here.results as Results) ?? {}) };
+    // Answers travel with the score: only stations whose score comes from this code take this code's answers.
+    // A code without answers leaves an empty list, so this computer's own answers never show under its score.
+    const broughtReview: Review = { ...((here.broughtReview as Review) ?? {}) };
     for (const [id, r] of Object.entries(sub.results) as [StationId, Results[StationId]][]) {
-      if ((stationScore(r) ?? -1) > (stationScore(results[id]) ?? -1)) results[id] = r;
+      if ((stationScore(r) ?? -1) > (stationScore(results[id]) ?? -1)) {
+        results[id] = r;
+        broughtReview[id] = sub.review?.[id] ?? [];
+      }
     }
-    const values: Record<string, unknown> = { results, broughtIn: codeMark(text), broughtReview: sub.review ?? {} };
+    const values: Record<string, unknown> = { results, broughtIn: codeMark(text), broughtReview };
     const hereCap = here.capstone as Submission['capstone'];
     if (sub.capstone && !capstoneComplete(hereCap)) values.capstone = sub.capstone;
     if (!here.startedAt || (sub.startedAt && sub.startedAt < (here.startedAt as number))) values.startedAt = sub.startedAt;

@@ -3,6 +3,7 @@ import { Capstone, Results, StationId, STATIONS } from '../lib/stations';
 import { capstoneComplete } from '../lib/capstone';
 import { encodeSubmission } from '../lib/codec';
 import { collectReview, Review } from '../lib/review';
+import { mergeBroughtReview } from '../lib/reviewText';
 import { readSaved } from '../lib/persist';
 import { copyText } from '../lib/copyText';
 
@@ -15,8 +16,6 @@ interface Props {
   onCopied: () => void;
   onStartOver: () => void;
 }
-
-const filterReview = (r: Review | undefined, assigned: StationId[]): Review => Object.fromEntries(Object.entries(r ?? {}).filter(([id]) => assigned.includes(id as StationId)));
 
 export function Finish({ results, capstone, startedAt, assigned, onGoTo, onCopied, onStartOver }: Props) {
   const [name, setName] = useState('');
@@ -36,8 +35,8 @@ export function Finish({ results, capstone, startedAt, assigned, onGoTo, onCopie
       results: mine,
       capstone: includeCapstone ? capstone : undefined,
       assigned,
-      // A code the teacher brought in carries its round details along; this computer's own answers win.
-      review: { ...filterReview(readSaved<Review>('broughtReview'), assigned), ...collectReview(mine, assigned) },
+      // A code the teacher brought in carries its round details along, for the stations whose score came from it.
+      review: mergeBroughtReview(collectReview(mine, assigned), readSaved<Review>('broughtReview'), mine),
       broughtIn: readSaved<string>('broughtIn'),
     });
     setCode(c);

@@ -58,7 +58,7 @@ function useLoop(play: () => void, everyMs: number) {
 const POLARITY_TEXT =
   'Most mixers, audio interfaces and DAWs have a polarity button, usually marked Ø. It flips a signal upside down, so every push becomes a pull and every pull becomes a push.';
 
-export function S5Phase({ info, done, onComplete, onNext }: StationProps) {
+export function S5Phase({ info, done, onComplete, onNext, nextLabel }: StationProps) {
   // ---------- explore: a plain phase playground ----------
   const [exPhase, setExPhase] = useState(60);
   const [exFlip, setExFlip] = useState(false);
@@ -160,7 +160,7 @@ export function S5Phase({ info, done, onComplete, onNext }: StationProps) {
 
   return (
     <div className="station">
-      <StationHeader info={info} />
+      <StationHeader info={info} skipTo={summary ? 'Skip to your results' : 'Skip to the graded rounds'} />
       <Section
         title="Phase playground"
         note="Two copies of the same wave. Shift the pink one's phase and watch what happens when they're added together. 180° out of phase means one is delayed by half a cycle."
@@ -198,17 +198,18 @@ export function S5Phase({ info, done, onComplete, onNext }: StationProps) {
       </Section>
 
       {summary ? (
-        <StationDone scores={r.scores} labels={rounds.map((x) => TITLES[x.kind])} kinds={rounds.map((x) => (x.kind === 'snare' ? 'mc' : 'skill'))} onNext={onNext} />
+        <StationDone scores={r.scores} labels={rounds.map((x) => TITLES[x.kind])} kinds={rounds.map((x) => (x.kind === 'snare' ? 'mc' : 'skill'))} onNext={onNext} nextLabel={nextLabel} />
       ) : (
-        <Section title="Be the engineer" note="Four real situations where phase matters, using real recordings. Headphones help. Use your eyes, your ears, or both, then lock it in.">
+        <Section id="rounds" title="Be the engineer" note="Four real situations where phase matters, using real recordings. Headphones help. Use your eyes, your ears, or both, then lock it in.">
           <RoundBar index={r.index} total={rounds.length} scores={r.scores} />
           <h4 className="round-title">{TITLES[rd.kind]}</h4>
 
           {rd.kind === 'bass' && (
             <>
-              <p className="question">
-                Oops: we recorded the bass two ways at once, plugged straight into the interface (a DI) and with a mic on the bass amp, but forgot to check their phase. The amp mic’s copy arrives late.
-                Fix it in post: slide the amp mic’s region until the two line up and the low end sounds big.
+              <p className="question">Slide the amp mic’s region until the two tracks line up and the low end sounds big.</p>
+              <p className="setup">
+                Oops: we recorded the bass two ways at once, plugged straight into the interface (a DI) and with a mic on the bass amp, but forgot to check their phase. The amp mic’s copy arrives late, so
+                fix it in post.
               </p>
               <DawView lanes={bassLanes} windowMs={30} freq={BASS_HZ} decayMs={30} label="The bass DI and amp mic tracks and their mix" />
               <label className="slider wide">
@@ -220,9 +221,10 @@ export function S5Phase({ info, done, onComplete, onNext }: StationProps) {
 
           {rd.kind === 'snare' && (
             <>
-              <p className="question">
+              <p className="question">Use the polarity button on the bottom mic so the two waves build up instead of cancelling.</p>
+              <p className="setup">
                 We’re checking the mics on the top and bottom of the snare and it sounds thin and wrong. The two mics face opposite directions, so when the drum is hit, one mic hears a push while the
-                other hears a pull. Use the polarity button on the bottom mic so the two waves build up instead of cancelling.
+                other hears a pull.
               </p>
               <SnareSideView flipped={snareFlip} />
               <WavePlot
@@ -250,9 +252,9 @@ export function S5Phase({ info, done, onComplete, onNext }: StationProps) {
 
           {rd.kind === 'overhead' && (
             <>
-              <p className="question">
-                Overhead mics hang above the drum kit. If one is farther from the snare, the snare’s sound reaches it later and the overheads go out of phase. Move the right overhead (OH R) until the
-                combined sound is strongest.
+              <p className="question">Move the right overhead (OH R) until the combined sound is strongest.</p>
+              <p className="setup">
+                Overhead mics hang above the drum kit. If one is farther from the snare, the snare’s sound reaches it later and the overheads go out of phase.
               </p>
               <KitView leftX={ohRound.leftX} rightX={micX} showDistances={false} />
               <WavePlot
@@ -272,10 +274,18 @@ export function S5Phase({ info, done, onComplete, onNext }: StationProps) {
 
           {rd.kind === 'train' && (
             <>
-              <p className="question">
-                You’re riding a bus with noise-cancelling headphones. A tiny mic on the outside hears the engine’s rumble, and the headphones play it back to cancel it. Two things have to be
-                right: the copy must be flipped (Ø), and the electronics have a little built-in delay that has to be matched. <strong>Start with the Ø button below</strong>, because without the flip the headphones add a second rumble instead of cancelling it. Then slide the delay until the rumble is as quiet as you can get it.
+              <p className="question">Make the headphones cancel the bus’s rumble.</p>
+              <p className="setup">
+                You’re riding a bus with noise-cancelling headphones. A tiny mic on the outside hears the engine’s rumble, and the headphones play it back to cancel it.
               </p>
+              <ol className="setup-list">
+                <li>
+                  <strong>Flip the copy with the Ø button below.</strong> Without the flip, the headphones add a second rumble instead of cancelling it.
+                </li>
+                <li>
+                  <strong>Slide the delay until the rumble is as quiet as you can get it.</strong> The electronics have a little built-in delay that has to be matched.
+                </li>
+              </ol>
               <HeadphoneScene />
               <WavePlot
                 tag="Bus rumble (blue) + headphones (pink)"
